@@ -43,7 +43,7 @@ input[type=text]{font:600 20px Fredoka,sans-serif;padding:10px 14px;border-radiu
 .floor.done .k{background:var(--sig);color:#1d1208;box-shadow:0 0 18px var(--sig)}
 .floor b{font-size:17px;line-height:1.2}.floor small{opacity:.85;font-size:14px}
 .inv{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
-.slot{width:44px;height:52px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font:700 26px Fredoka,sans-serif;color:#ffb35c}
+.slot{width:clamp(26px,6vw,44px);height:52px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font:700 26px Fredoka,sans-serif;color:#ffb35c}
 /* Stationen */
 .tiles{display:grid;gap:10px}
 .tile{appearance:none;font:inherit;color:inherit;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;min-height:56px;cursor:pointer}
@@ -189,7 +189,7 @@ V.hub=()=>{const n=Object.keys(S.done).length;
 <div class="floors">${FLOORS.map((f,i)=>`<button class="floor ${S.done[f.id]?'done':''}" data-go="${f.id}"><span class="k">${S.done[f.id]?f.L:i+1}</span><b>${f.name}</b><small>${f.sub}${S.done[f.id]?' – gelöst':''}</small></button>`).join('')}</div>
 <div class="inv"><span>Eure Buchstaben:</span>${INV_ORDER.map(id=>`<span class="slot">${S.done[id]?FLOORS.find(f=>f.id===id).L:''}</span>`).join('')}</div></div>
 <div class="card"><h3 style="margin-top:0">Der Code für den Fahrstuhl</h3>
-${n<12?'<p class="mut" style="margin:0">Löst zuerst alle zwölf Stockwerke. Dann setzt ihr die Buchstaben zu einem Wort zusammen.</p>':`<p style="margin-top:0">Ordnet eure zwölf Buchstaben zu einem Wort. Tipp: Wie nennt man Menschen, die durch die Zeit reisen? Genau das seid ihr jetzt!</p><form id="fin" class="row"><input type="text" id="code" maxlength="10" autocomplete="off" placeholder="Code"><button class="btn go">Fahrstuhl starten</button></form><div class="msg" id="finmsg"></div>`}</div>`};
+${n<12?'<p class="mut" style="margin:0">Löst zuerst alle zwölf Stockwerke. Dann setzt ihr die Buchstaben zu einem Wort zusammen.</p>':`<p style="margin-top:0">Ordnet eure zwölf Buchstaben zu einem Wort. Tipp: Wie nennt man Menschen, die durch die Zeit reisen? Genau das seid ihr jetzt!</p><form id="fin" class="row"><input type="text" id="code" maxlength="14" autocomplete="off" placeholder="Code"><button class="btn go">Fahrstuhl starten</button></form><div class="msg" id="finmsg"></div>`}</div>`};
 function timeline(key,data,shuf){
  const placed=S[key];
  return `<ol class="tl">${data.map((d,i)=>{const p=placed[i];return `<li><span class="when">${d.w}</span><button class="drop ${p!=null?'filled':''}" data-un="${key}:${i}">${p!=null?esc(data[p].t):'<span class="mut">Tippe unten eine Karte an …</span>'}</button></li>`}).join('')}</ol>
