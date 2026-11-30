@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeitfahrstuhl Escape-Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=Noto+Serif+Hebrew:wght@600&family=Noto+Serif:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: abenteuerlich, klar, für Zehnjährige auf Tablets – große Ziele, kurze Sätze.
+   IDEA: das Bedienfeld eines Zeitfahrstuhls; jedes Stockwerk ist eine Epoche der Bibelentstehung.
+   PICTURE: Fahrstuhl-Panel mit Leuchtanzeige und sechs runden Stockwerktasten, die beim Lösen aufleuchten.
+   COLOUR and TYPE: Papyrus-Sand als Grund, Lapisblau als Panel, Signalorange als Licht; Fredoka + Nunito.
+   LAYOUT: eine Spalte bis 900px, Panel oben, Stationen als große Karten; Station füllt den Schirm. */
+:root{color-scheme:light dark;--bg:light-dark(#f3e6c8,#16120c);--card:light-dark(#fffaf0,#231d14);--ink:light-dark(#2b2116,#f3e9d6);--mut:light-dark(#6d5c44,#bba98a);--lap:light-dark(#1f4ea8,#3b6fd0);--lapd:light-dark(#163a7e,#13285a);--sig:#ff6b2c;--ok:light-dark(#1d7a46,#4cc27f);--bad:light-dark(#b3261e,#ff8a80);--line:light-dark(#d9c7a0,#3d3426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn,.floor b,.lcd{font-family:Fredoka,Nunito,sans-serif}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,4.5vw,36px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h3{font-size:20px;margin:18px 0 8px}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 60px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);margin:14px 0}
+.btn{appearance:none;border:0;border-radius:14px;min-height:48px;padding:10px 20px;font-size:18px;font-weight:600;cursor:pointer;background:var(--lap);color:#fff}
+.btn:focus-visible,.tile:focus-visible,input:focus-visible,.w:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.btn.alt{background:transparent;color:var(--lap);border:2px solid var(--lap)}
+.btn.go{background:var(--sig);color:#1d1208}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea{font:17px/1.5 Nunito,sans-serif;width:100%;min-height:150px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:24px;height:24px}
+.vs{font-family:'Noto Serif',serif}
+input[type=text]{font:600 20px Fredoka,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px;width:min(100%,320px);text-transform:uppercase}
+.mut{color:var(--mut)}
+.msg{font-weight:800;min-height:1.5em;margin-top:10px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+/* Panel */
+.panel{background:var(--lapd);border-radius:24px;padding:18px;color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 8px 0 rgba(0,0,0,.12)}
+.lcd{background:#0d1a0f;color:#ffb35c;border-radius:12px;padding:10px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:20px;letter-spacing:.04em;box-shadow:inset 0 0 0 3px #26391f}
+.floors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:560px){.floors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.floor{appearance:none;border:0;cursor:pointer;text-align:left;border-radius:18px;padding:14px;min-height:118px;background:var(--lap);color:#fff;display:flex;flex-direction:column;gap:6px;font:inherit;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.floor .k{width:44px;height:44px;border-radius:50%;background:#e9e2cf;color:#1f2a44;display:grid;place-items:center;font:700 20px Fredoka,sans-serif;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.floor.done .k{background:var(--sig);color:#1d1208;box-shadow:0 0 18px var(--sig)}
+.floor b{font-size:17px;line-height:1.2}.floor small{opacity:.85;font-size:14px}
+.inv{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.slot{width:44px;height:52px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font:700 26px Fredoka,sans-serif;color:#ffb35c}
+/* Stationen */
+.tiles{display:grid;gap:10px}
+.tile{appearance:none;font:inherit;color:inherit;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;min-height:56px;cursor:pointer}
+.tile.used{opacity:.35;pointer-events:none}
+.tl{display:grid;gap:10px;counter-reset:n}
+.tl li{list-style:none;display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:stretch}
+@media(max-width:600px){.tl li{grid-template-columns:minmax(0,1fr)}}
+.tl .when{background:var(--lap);color:#fff;border-radius:12px;padding:10px;font:600 16px Fredoka,sans-serif;display:flex;align-items:center}
+.tl .drop{border:2px dashed var(--line);border-radius:12px;padding:10px 12px;min-height:56px;cursor:pointer;background:transparent;font:inherit;color:inherit;text-align:left}
+.tl .drop.filled{border-style:solid;background:var(--card)}
+.big{font-size:clamp(54px,12vw,88px);text-align:center;margin:10px 0;line-height:1.1}
+.heb{font-family:'Noto Serif Hebrew',serif;direction:rtl}.grk{font-family:'Noto Serif',serif;letter-spacing:.08em}
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.abc div{border:2px solid var(--line);border-radius:10px;text-align:center;padding:6px 4px;background:var(--bg)}
+.abc span{display:block;font-size:30px;line-height:1.2}.abc em{font-style:normal;font-weight:800;color:var(--lap)}
+.scroll2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:640px){.scroll2{grid-template-columns:minmax(0,1fr)}}
+.papyrus{background:light-dark(#efdcae,#3a2f1c);border-radius:6px;padding:18px;font-family:'Noto Serif',serif;font-size:18px;line-height:2;box-shadow:inset 0 0 0 2px rgba(120,90,40,.25)}
+.w{appearance:none;border:0;background:transparent;font:inherit;color:inherit;padding:2px 3px;border-radius:6px;cursor:pointer}
+.w.hit{background:var(--sig);color:#1d1208}.w.miss{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.sort{display:grid;gap:8px}
+.sort .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:44px;min-width:58px;border-radius:10px;border:2px solid var(--lap);background:transparent;color:var(--lap);font:600 16px Fredoka,sans-serif;cursor:pointer}
+.seg button.on{background:var(--lap);color:#fff}
+.tip{border-left:6px solid var(--sig);padding:8px 14px;background:light-dark(#fff1e6,#33220f);border-radius:8px;margin-top:10px}
+.cert{text-align:center;border:6px double var(--lap)}
+.cert .name{font:700 clamp(30px,6vw,46px) Fredoka,sans-serif;color:var(--lap)}
+.shelfbox{border-radius:12px;background:light-dark(#fbf1dc,#2b2418);border:2px solid var(--line);border-bottom:10px solid light-dark(#8a5a2b,#6b4520);padding:10px 12px;margin-top:10px;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit;display:block}
+.shelfbox b{display:block;font-family:Fredoka,sans-serif;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.chip{display:inline-block;background:var(--lap);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:15px;writing-mode:horizontal-tb}
+.tile.sel{border-color:var(--sig);background:light-dark(#fff1e6,#33220f);box-shadow:0 0 0 2px var(--sig)}
+select{font:600 17px Nunito,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;max-width:100%}
+.teacher{margin-top:40px;font-size:15px}
+.teacher summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){.w.miss{animation:none}.floor.done .k{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+{
+const KEY='zeitfahrstuhl-bibel-v1';
+const FLOORS=[
+ {id:'at',name:'Die Zeit des Alten Testaments',sub:'Zeitleiste AT',L:'Z'},
+ {id:'heb',name:'Am Königshof',sub:'Hebräische Schrift',L:'E'},
+ {id:'copy',name:'Die Schreiberstube',sub:'Abschreib-Detektive',L:'I'},
+ {id:'arten',name:'Bei den Tempelsängern',sub:'Psalmarten erkennen',L:'T'},
+ {id:'ps13',name:'Ein Psalm aus der Not',sub:'Psalm 13 untersuchen',L:'R'},
+ {id:'werk',name:'Die Psalmwerkstatt',sub:'Selbst einen Psalm dichten',L:'E'},
+ {id:'nt',name:'Zur Zeit Jesu',sub:'Zeitleiste NT',L:'I'},
+ {id:'grk',name:'Bei den Aposteln',sub:'Griechische Schrift',L:'S'},
+ {id:'lib',name:'Die große Bibliothek',sub:'AT oder NT?',L:'E'},
+ {id:'rat',name:'Das Regal des Alten Testaments',sub:'Bücher einsortieren',L:'N'},
+ {id:'rnt',name:'Das Regal des Neuen Testaments',sub:'Bücher einsortieren',L:'D'},
+ {id:'stel',name:'Beim Bibliothekar',sub:'Abkürzungen und Bibelstellen',L:'E'}];
+const SHELF={
+ rat:{sh:['Die fünf Bücher Mose','Die Bücher der Geschichte des Volkes Gottes','Die Bücher der Lehrweisheit und der Psalmen','Die Bücher der Propheten'],
+  bk:[['Genesis',0],['Exodus',0],['Deuteronomium',0],['Josua',1],['Rut',1],['1. Buch Samuel',1],['Psalmen',2],['Hiob',2],['Sprichwörter',2],['Jesaja',3],['Jona',3],['Daniel',3]],
+  ord:[6,0,9,3,10,1,7,4,11,2,8,5]},
+ rnt:{sh:['Die Evangelien','Die Apostelgeschichte','Die Briefe des Paulus','Die Briefe anderer Apostel','Die Offenbarung'],
+  bk:[['Matthäus',0],['Markus',0],['Lukas',0],['Johannes',0],['Apostelgeschichte',1],['Brief an die Römer',2],['1. Brief an die Korinther',2],['Brief an die Galater',2],['Brief an die Philipper',2],['Brief des Jakobus',3],['1. Brief des Petrus',3],['Offenbarung',4]],
+  ord:[5,9,0,11,6,2,4,10,7,1,8,3]}};
+const ABK=[['Gen','Genesis'],['Ex','Exodus'],['Ps','Psalmen'],['Jes','Jesaja'],['Mt','Matthäus'],['Apg','Apostelgeschichte'],['Röm','Brief an die Römer'],['Offb','Offenbarung']];
+const ABK_OPT=['Apostelgeschichte','Brief an die Römer','Exodus','Genesis','Jesaja','Matthäus','Offenbarung','Psalmen'];
+const INV_ORDER=['grk','rnt','werk','arten','stel','at','lib','ps13','rat','copy','heb','nt']; // durcheinander
+const ARTEN=['Klage','Lob','Dank','Vertrauen'];
+const VERSES=[
+ ['Psalm 6','HERR, sei mir gnädig, denn ich bin schwach; heile mich, HERR, denn meine Gebeine sind erschrocken.','Klage'],
+ ['Psalm 150','Alles, was Odem hat, lobe den HERRN! Halleluja!','Lob'],
+ ['Psalm 23','Und ob ich schon wanderte im finstern Tal, fürchte ich kein Unglück; denn du bist bei mir.','Vertrauen'],
+ ['Psalm 118','Danket dem HERRN; denn er ist freundlich, und seine Güte währet ewiglich.','Dank'],
+ ['Psalm 22','Mein Gott, mein Gott, warum hast du mich verlassen?','Klage'],
+ ['Psalm 148','Lobet im Himmel den HERRN, lobet ihn in der Höhe!','Lob'],
+ ['Psalm 27','Der HERR ist mein Licht und mein Heil; vor wem sollte ich mich fürchten?','Vertrauen'],
+ ['Psalm 116','Das ist mir lieb, dass der HERR meine Stimme und mein Flehen hört.','Dank']];
+const PS13=[
+ ['V. 2','HERR, wie lange willst du mein so gar vergessen? Wie lange verbirgst du dein Antlitz vor mir?','Klage'],
+ ['V. 3','Wie lange soll ich sorgen in meiner Seele und mich ängsten in meinem Herzen täglich? Wie lange soll sich mein Feind über mich erheben?','Klage'],
+ ['V. 4','Schaue doch und erhöre mich, HERR, mein Gott! Erleuchte meine Augen, dass ich nicht im Tode entschlafe,','Bitte'],
+ ['V. 5','dass nicht mein Feind rühme, er sei meiner mächtig geworden, und meine Widersacher sich nicht freuen, dass ich niederliege.','Bitte'],
+ ['V. 6','Ich hoffe aber darauf, dass du so gnädig bist; mein Herz freut sich, dass du so gerne hilfst. Ich will dem HERRN singen, dass er so wohl an mir tut.','Vertrauen und Lob']];
+const PS13Q=['Von der Klage zum Vertrauen und Lob','Vom Lob zur Klage','Der Psalm bleibt die ganze Zeit traurig'];
+const SITS=['Lena hat ihre erste Kursarbeit zurückbekommen – und sie ist richtig gut geworden.','Ben muss umziehen und seine besten Freunde zurücklassen. Vor der neuen Schule hat er Angst.','Die Klasse hat einen wunderschönen Ausflug an den See gemacht. Alle sind glücklich.','Omas Hund ist krank. Morgen muss er zum Tierarzt operiert werden.'];
+const AT=[
+ {w:'vor 1000 v. Chr.',t:'Das Volk Israel macht Erfahrungen mit Gott und erzählt sie mündlich weiter.'},
+ {w:'nach 1000 v. Chr.',t:'Die Geschichten von Gott werden in hebräischer Sprache aufgeschrieben.'},
+ {w:'nach 500 v. Chr.',t:'Die Schriften werden überarbeitet und in einen Zusammenhang gestellt.'},
+ {w:'nach 100 n. Chr.',t:'Der Inhalt der jüdischen Bibel, die wir Christen Altes Testament nennen, wird endgültig festgelegt.'}];
+const NT=[
+ {w:'1. zuerst',t:'Jesus lebt und wirkt.'},
+ {w:'2.',t:'Die Geschichten von Jesus werden mündlich weitererzählt.'},
+ {w:'3.',t:'Die Apostel schreiben Briefe an die ersten christlichen Gemeinden.'},
+ {w:'4.',t:'Die Geschichten von Jesus werden in vier Evangelien in griechischer Sprache aufgeschrieben.'},
+ {w:'5. zuletzt',t:'Die Evangelien und die Briefe der Apostel werden zum Neuen Testament zusammengestellt.'}];
+const SHUF_AT=[2,0,3,1], SHUF_NT=[3,1,4,0,2];
+const ORIG='Der HERR ist mein Hirte, mir wird nichts mangeln. Er weidet mich auf einer grünen Aue und führet mich zum frischen Wasser. Er erquicket meine Seele. Er führet mich auf rechter Straße um seines Namens willen.';
+const COPY='Der HERR ist ein Hirte, mir wird nichts fehlen. Er weidet mich auf einer blauen Aue und führet mich zum kalten Wasser. Er erquicket meine Seele. Er führet mich auf rechter Straße um seines Hauses willen.';
+const ERR=[3,8,14,20,34]; // Wortnummern der Fehler in COPY
+const LIB=[
+ ['Mose führt das Volk aus Ägypten','AT'],['Paulus schreibt Briefe an Gemeinden','NT'],['Die Psalmen','AT'],
+ ['Die vier Evangelien','NT'],['König David','AT'],['Jesus heilt Kranke','NT'],['Abraham, Isaak und Jakob','AT'],
+ ['ursprünglich auf Griechisch geschrieben','NT'],['Gott erschafft die Welt','AT'],['ursprünglich auf Hebräisch geschrieben','AT']];
+const HEB=[['א','A'],['ב','B'],['ד','D'],['ה','H'],['ו','W / O / U'],['י','J / I'],['ל','L'],['מ','M'],['ס','S'],['ר','R'],['ש','SCH / S'],['ת','T']];
+const GRK=[['Α','A'],['Β','B'],['Γ','G'],['Δ','D'],['Ε','E'],['Η','E'],['Ι','I'],['Κ','K'],['Λ','L'],['Μ','M'],['Ν','N'],['Ο','O'],['Π','P'],['Ρ','R'],['Σ','S'],['Τ','T'],['Υ','U'],['Χ','CH'],['Ω','O']];
+const TIPS={
+ rat:'Die fünf Bücher Mose stehen ganz vorne: Genesis, Exodus … Jesaja, Jona und Daniel waren Propheten. Psalmen und Sprichwörter sind Lieder und Weisheiten.',
+ rnt:'Die vier Evangelien erzählen von Jesus. Achtet bei den Briefen genau: Paulus schreibt „an die …“, die anderen Briefe heißen „Brief des …“.',
+ stel:'„Ps 23,4“ liest man so: Buch Psalmen, Kapitel 23, Vers 4. Vor dem Komma steht das Kapitel, danach der Vers.',
+ arten:'Klage: Der Beter ist in Not und fragt „Warum?“ oder „Wie lange?“. Lob: Gott wird gelobt, weil er groß ist. Dank: Gott hat geholfen, und dafür wird gedankt. Vertrauen: Der Beter weiß, dass Gott bei ihm ist.',
+ ps13:'Wo fragt der Beter „Wie lange?“ – das ist Klage. Wo sagt er „Schaue doch …“ – das ist eine Bitte. Und am Ende: „Ich hoffe aber …“.',
+ werk:'Fangt so an: „Gott, …“ oder „Herr, du …“. Ein Klagepsalm sagt, was weh tut, und bittet um Hilfe. Ein Dankpsalm erzählt, was Gott Gutes getan hat.',
+ at:'Am Anfang wird noch gar nichts aufgeschrieben – die Menschen erzählen sich die Geschichten.',
+ heb:'Lies von RECHTS nach LINKS. Die Vokale fehlen: D_W_D … welcher König regierte nach Saul? Und S_L_M_H war sein Sohn.',
+ copy:'Lies Wort für Wort mit dem Finger mit. Es gibt genau 5 Fehler. Achtung: „mein“ und „ein“ sind nicht dasselbe!',
+ nt:'Erst lebt Jesus. Nach seinem Tod erzählen die Menschen von ihm. Die Briefe des Paulus sind älter als die Evangelien.',
+ grk:'Griechisch liest man wie Deutsch von links nach rechts. Ι = I, Η = E, Σ = S, Υ = U.',
+ lib:'Alles, was VOR Jesus geschah, steht im Alten Testament. Das AT wurde auf Hebräisch geschrieben.'};
+const FRESH=()=>({rat:{},rnt:{},abk:{},group:'',start:0,done:{},tips:0,view:'start',at:[],nt:[],hits:[],lib:{},arten:{},ps13:{},ps13q:null,werk:{sit:null,art:null,text:''},end:0});
+let S=Object.assign(FRESH(),load()||{});
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const app=$('app');
+const mins=()=>Math.max(0,Math.round(((S.end||Date.now())-S.start)/60000));
+function go(v){S.view=v;save();render();window.scrollTo(0,0)}
+function solved(id){if(!S.done[id]){S.done[id]=true;save()}}
+const back='<div class="row"><button class="btn alt" data-go="hub">← Zum Fahrstuhl</button></div>';
+function tipBox(id){return `<div class="row" style="margin-top:14px"><button class="btn alt" data-tip="${id}">Tipp anzeigen</button></div><div id="tip-${id}"></div>`}
+function reward(id){const f=FLOORS.find(x=>x.id===id);return `<div class="card" style="text-align:center"><p class="mut" style="margin:0">Geschafft! Euer Buchstabe für den Code:</p><div class="big" style="color:var(--sig);font-family:Fredoka">${f.L}</div><button class="btn go" data-go="hub">Zurück zum Fahrstuhl</button></div>`}
+const V={};
+V.start=()=>`<h1>Der Zeitfahrstuhl steckt fest!</h1>
+<div class="panel"><div class="lcd"><span>STÖRUNG</span><span>Stockwerk ???</span></div>
+<p style="margin:14px 4px 4px">Tim Tempus ist mit seinem Zeitfahrstuhl in die Vergangenheit gereist, um herauszufinden, wie die Bibel entstanden ist. Doch jetzt rührt sich der Fahrstuhl nicht mehr! Auf zwölf Stockwerken hat er Rätsel versteckt. Jedes gelöste Rätsel bringt euch einen Buchstaben. Mit allen zwölf Buchstaben knackt ihr den Code – und Tim kommt zurück in die Gegenwart.</p></div>
+<div class="card"><h3 style="margin-top:0">Wie heißt eure Gruppe?</h3><form id="f" class="row"><input type="text" id="g" maxlength="24" autocomplete="off" placeholder="Gruppenname" style="text-transform:none" value="${esc(S.group)}"><button class="btn go">Los geht's!</button></form>
+<p class="mut" style="margin-bottom:0">Ihr dürft die Stockwerke in beliebiger Reihenfolge besuchen. Jeder Tipp kostet eine Minute Zeitstrafe.</p></div>`;
+V.hub=()=>{const n=Object.keys(S.done).length;
+ return `<h2>Gruppe ${esc(S.group)}</h2>
+<div class="panel"><div class="lcd"><span>Gelöst: ${n} / 12</span><span>Zeit: ${mins()+S.tips} Min.</span></div>
+<div class="floors">${FLOORS.map((f,i)=>`<button class="floor ${S.done[f.id]?'done':''}" data-go="${f.id}"><span class="k">${S.done[f.id]?f.L:i+1}</span><b>${f.name}</b><small>${f.sub}${S.done[f.id]?' – gelöst':''}</small></button>`).join('')}</div>
+<div class="inv"><span>Eure Buchstaben:</span>${INV_ORDER.map(id=>`<span class="slot">${S.done[id]?FLOORS.find(f=>f.id===id).L:''}</span>`).join('')}</div></div>
+<div class="card"><h3 style="margin-top:0">Der Code für den Fahrstuhl</h3>
+${n<12?'<p class="mut" style="margin:0">Löst zuerst alle zwölf Stockwerke. Dann setzt ihr die Buchstaben zu einem Wort zusammen.</p>':`<p style="margin-top:0">Ordnet eure zwölf Buchstaben zu einem Wort. Tipp: Wie nennt man Menschen, die durch die Zeit reisen? Genau das seid ihr jetzt!</p><form id="fin" class="row"><input type="text" id="code" maxlength="10" autocomplete="off" placeholder="Code"><button class="btn go">Fahrstuhl starten</button></form><div class="msg" id="finmsg"></div>`}</div>`};
+function timeline(key,data,shuf){
+ const placed=S[key];
+ return `<ol class="tl">${data.map((d,i)=>{const p=placed[i];return `<li><span class="when">${d.w}</span><button class="drop ${p!=null?'filled':''}" data-un="${key}:${i}">${p!=null?esc(data[p].t):'<span class="mut">Tippe unten eine Karte an …</span>'}</button></li>`}).join('')}</ol>
+<h3>Karten</h3><div class="tiles">${shuf.map(j=>`<button class="tile ${placed.includes(j)?'used':''}" data-put="${key}:${j}">${esc(data[j].t)}</button>`).join('')}</div>
+<div class="row" style="margin-top:14px"><button class="btn" data-check="${key}">Prüfen</button></div><div class="msg" id="m-${key}"></div>`}
+V.at=()=>`${back}<h2>Die Zeit des Alten Testaments</h2><div class="card"><p style="margin-top:0">Tim steht in Ägypten, um 1300 v. Chr. Bringt die Entstehung des Alten Testaments in die richtige Reihenfolge: Tippt eine Karte an – sie wandert in das nächste freie Feld. Tippt ein Feld an, um es wieder zu leeren.</p>${S.done.at?reward('at'):timeline('at',AT,SHUF_AT)}${S.done.at?'':tipBox('at')}</div>`;
+V.nt=()=>`${back}<h2>Zur Zeit Jesu</h2><div class="card"><p style="margin-top:0">Im 1. Jahrhundert gibt es schon die hebräische Bibel – aber noch kein Neues Testament. Wie ist es entstanden? Bringt die Karten in die richtige Reihenfolge.</p>${S.done.nt?reward('nt'):timeline('nt',NT,SHUF_NT)}${S.done.nt?'':tipBox('nt')}</div>`;
+const abc=(list,cls)=>`<div class="abc">${list.map(([a,b])=>`<div><span class="${cls}">${a}</span><em>${b}</em></div>`).join('')}</div>`;
+V.heb=()=>`${back}<h2>Am Königshof</h2><div class="card"><p style="margin-top:0">Um 1000 v. Chr. beginnen Schreiber am Königshof, die Geschichten aufzuschreiben – auf Hebräisch. Zwei Könige haben hier ihre Namen hinterlassen. Aber Vorsicht: Hebräisch liest man von <b>rechts nach links</b>, und die Selbstlaute (a, e, i, o, u) werden meist nicht geschrieben!</p>
+${S.done.heb?reward('heb'):`<div class="scroll2"><div class="papyrus"><div class="big heb">דוד</div><p style="margin:0;text-align:center">König Nr. 1</p></div><div class="papyrus"><div class="big heb">שלמה</div><p style="margin:0;text-align:center">König Nr. 2</p></div></div>
+<h3>Buchstabentafel</h3>${abc(HEB,'heb')}
+<form id="fh" class="row" style="margin-top:14px"><input type="text" id="h1" placeholder="König 1" autocomplete="off"><input type="text" id="h2" placeholder="König 2" autocomplete="off"><button class="btn">Prüfen</button></form><div class="msg" id="m-heb"></div>${tipBox('heb')}`}</div>`;
+V.grk=()=>`${back}<h2>Bei den Aposteln</h2><div class="card"><p style="margin-top:0">Die Apostel und die Evangelisten schreiben auf <b>Griechisch</b>. Auf einem alten Blatt stehen zwei Wörter. Entziffert sie!</p>
+${S.done.grk?reward('grk'):`<div class="scroll2"><div class="papyrus"><div class="big grk" style="font-size:clamp(40px,9vw,64px)">ΙΗΣΟΥΣ</div><p style="margin:0;text-align:center">Wort 1</p></div><div class="papyrus"><div class="big grk" style="font-size:clamp(40px,9vw,64px)">ΒΙΒΛΙΑ</div><p style="margin:0;text-align:center">Wort 2</p></div></div>
+<h3>Buchstabentafel</h3>${abc(GRK,'grk')}
+<form id="fg" style="margin-top:14px"><div class="row"><input type="text" id="g1" placeholder="Wort 1" autocomplete="off"><input type="text" id="g2" placeholder="Wort 2" autocomplete="off"></div>
+<p style="margin:12px 0 6px">Was bedeutet Wort 2 auf Deutsch?</p><div class="seg" id="gq">${['Buch','Bücher','Geschichte'].map(o=>`<button type="button" data-gq="${o}">${o}</button>`).join('')}</div>
+<div class="row" style="margin-top:12px"><button class="btn">Prüfen</button></div></form><div class="msg" id="m-grk"></div>${tipBox('grk')}`}</div>`;
+V.copy=()=>{const words=COPY.split(' ');
+ return `${back}<h2>Die Schreiberstube</h2><div class="card"><p style="margin-top:0">Bevor es Drucker gab, wurde jede Bibel <b>von Hand abgeschrieben</b> – wieder und wieder. Dabei passierten Fehler, wie bei der Stillen Post. Ein Lehrling hat den Anfang von Psalm 23 abgeschrieben. Findet seine <b>5 Fehler</b> und tippt die falschen Wörter an!</p>
+${S.done.copy?reward('copy'):`<div class="scroll2"><div><h3>Das Original</h3><div class="papyrus">${esc(ORIG)}</div></div>
+<div><h3>Die Abschrift</h3><div class="papyrus">${words.map((w,i)=>`<button class="w ${S.hits.includes(i)?'hit':''}" data-w="${i}">${esc(w)}</button>`).join(' ')}</div></div></div>
+<div class="msg" id="m-copy">${S.hits.length} von 5 Fehlern gefunden</div>${tipBox('copy')}`}</div>`};
+V.lib=()=>`${back}<h2>Die große Bibliothek</h2><div class="card"><p style="margin-top:0">In der Bibliothek sind die Schriftrollen durcheinandergeraten. Gehört es ins <b>Alte Testament</b> oder ins <b>Neue Testament</b>?</p>
+${S.done.lib?reward('lib'):`<div class="sort">${LIB.map(([t],i)=>`<div class="it"><span>${esc(t)}</span><div class="seg">${['AT','NT'].map(o=>`<button data-lib="${i}:${o}" class="${S.lib[i]===o?'on':''}">${o}</button>`).join('')}</div></div>`).join('')}</div>
+<div class="row" style="margin-top:14px"><button class="btn" data-check="lib">Prüfen</button></div><div class="msg" id="m-lib"></div>${tipBox('lib')}`}</div>`;
+const segRow=(key,i,opts)=>`<div class="seg">${opts.map(o=>`<button data-pick="${key}:${i}:${o}" class="${S[key][i]===o?'on':''}">${o}</button>`).join('')}</div>`;
+V.arten=()=>`${back}<h2>Bei den Tempelsängern</h2><div class="card"><p style="margin-top:0">Im Tempel von Jerusalem wurden Psalmen gesungen – zum Klagen, Loben, Danken und um Gott sein Vertrauen zu zeigen. Den Sängern sind die Notenblätter durcheinandergeraten. Welche <b>Psalmart</b> passt zu welchem Vers?</p><p class="mut" style="font-size:15px;margin-top:0">Worterklärungen: Gebeine = Knochen, der ganze Körper · Odem = Atem · Güte währet ewiglich = Gottes Freundlichkeit hört nie auf · Flehen = inständiges Bitten</p>
+${S.done.arten?reward('arten'):`<div class="sort">${VERSES.map(([w,t],i)=>`<div class="it" style="grid-template-columns:minmax(0,1fr)"><span><b>${w}:</b> <span class="vs">„${esc(t)}“</span></span>${segRow('arten',i,ARTEN)}</div>`).join('')}</div>
+<div class="row" style="margin-top:14px"><button class="btn" data-check="arten">Prüfen</button></div><div class="msg" id="m-arten"></div>${tipBox('arten')}`}</div>`;
+V.ps13=()=>`${back}<h2>Ein Psalm aus der Not</h2><div class="card"><p style="margin-top:0">Psalm 13 ist ein <b>Klagepsalm</b>. Aber in einem Klagepsalm steht nicht nur Klage! Untersucht jeden Vers: Wird hier <b>geklagt</b>, wird Gott um etwas <b>gebeten</b> – oder zeigt der Beter <b>Vertrauen und Lob</b>?</p>
+${S.done.ps13?reward('ps13'):`<p class="mut" style="font-size:15px">Worterklärungen: mein vergessen = mich vergessen · Antlitz = Gesicht · entschlafen = sterben · Widersacher = Gegner · gnädig = freundlich, barmherzig</p><div class="sort">${PS13.map(([w,t],i)=>`<div class="it" style="grid-template-columns:minmax(0,1fr)"><span><b>${w}:</b> <span class="vs">„${esc(t)}“</span></span>${segRow('ps13',i,['Klage','Bitte','Vertrauen und Lob'])}</div>`).join('')}</div>
+<h3>Wie verändert sich der Psalm von Anfang bis Ende?</h3><div class="seg">${PS13Q.map((o,i)=>`<button data-p13q="${i}" class="${S.ps13q===i?'on':''}" style="padding:6px 12px;text-align:left">${o}</button>`).join('')}</div>
+<div class="row" style="margin-top:14px"><button class="btn" data-check="ps13">Prüfen</button></div><div class="msg" id="m-ps13"></div>${tipBox('ps13')}`}</div>`;
+V.werk=()=>{const w=S.werk;return `${back}<h2>Die Psalmwerkstatt</h2><div class="card"><p style="margin-top:0">Auch heute beten Menschen mit eigenen Worten wie in einem Psalm. Jetzt seid ihr die Psalmdichter! Wählt eine Situation, entscheidet euch für eine passende Psalmart und schreibt <b>mindestens zwei Verse</b>.</p>
+${S.done.werk?`<div class="papyrus vs" style="white-space:pre-wrap">${esc(w.text)}</div><p class="mut">${esc(w.art)}psalm</p>${reward('werk')}`:`<h3>1. Situation</h3><div class="tiles">${SITS.map((t,i)=>`<button class="tile" data-sit="${i}" style="${w.sit===i?'border-color:var(--lap);background:var(--card)':''}">${w.sit===i?'✓ ':''}${esc(t)}</button>`).join('')}</div>
+<h3>2. Psalmart</h3><div class="seg">${ARTEN.map(o=>`<button data-wart="${o}" class="${w.art===o?'on':''}">${o}psalm</button>`).join('')}</div>
+<h3>3. Euer Psalm</h3><textarea id="wt" placeholder="Gott, …">${esc(w.text)}</textarea>
+<h3>4. Checkliste</h3><label class="chk"><input type="checkbox" class="wc"> Unser Psalm spricht Gott an.</label><label class="chk"><input type="checkbox" class="wc"> Man erkennt typische Merkmale unserer Psalmart.</label><label class="chk"><input type="checkbox" class="wc"> Unser Psalm passt zur Situation.</label>
+<div class="row" style="margin-top:14px"><button class="btn" data-check="werk">Psalm abgeben</button></div><div class="msg" id="m-werk"></div>${tipBox('werk')}`}</div>`};
+let SEL=null;
+const shelfView=(key,title,intro)=>{const D=SHELF[key],st=S[key];
+ return `${back}<h2>${title}</h2><div class="card"><p style="margin-top:0">${intro} Tippt zuerst ein <b>Buch</b> an und dann das <b>Regalbrett</b>, auf das es gehört. Tippt ein Brett an, auf dem schon Bücher stehen, ohne ein Buch gewählt zu haben, um sie zurückzunehmen.</p>
+${S.done[key]?reward(key):`<h3>Bücher</h3><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${D.ord.filter(i=>st[i]==null).map(i=>`<button class="tile ${SEL===i?'sel':''}" data-book="${key}:${i}">${esc(D.bk[i][0])}</button>`).join('')||'<p class="mut">Alle Bücher stehen im Regal.</p>'}</div>
+<h3>Das Regal</h3>${D.sh.map((n,j)=>`<button class="shelfbox" data-shelf="${key}:${j}"><b>${esc(n)}</b><span class="chips">${D.bk.map((b,i)=>st[i]===j?`<span class="chip">${esc(b[0])}</span>`:'').join('')}</span></button>`).join('')}
+<div class="row" style="margin-top:14px"><button class="btn" data-check="${key}">Prüfen</button></div><div class="msg" id="m-${key}"></div>${tipBox(key)}`}</div>`};
+V.rat=()=>shelfView('rat','Das Regal des Alten Testaments','Die Bibel ist eine ganze Bibliothek! Im Alten Testament sind die Bücher in vier Gruppen geordnet. Ein Bücherwurm hat alles durcheinandergebracht.');
+V.rnt=()=>shelfView('rnt','Das Regal des Neuen Testaments','Auch das Neue Testament hat feste Gruppen: Evangelien, Apostelgeschichte, Briefe und ganz am Ende die Offenbarung.');
+V.stel=()=>`${back}<h2>Beim Bibliothekar</h2><div class="card"><p style="margin-top:0">Der Bibliothekar schreibt alles ganz kurz: mit <b>Abkürzungen</b> und <b>Bibelstellen</b>. Könnt ihr seine Zettel lesen?</p>
+${S.done.stel?reward('stel'):`<h3>1. Abkürzungen</h3><div class="sort">${ABK.map(([a],i)=>`<div class="it"><b style="font-family:Fredoka;font-size:20px">${a}</b><select data-abk="${i}"><option value="">– Buch wählen –</option>${ABK_OPT.map(o=>`<option ${S.abk[i]===o?'selected':''}>${o}</option>`).join('')}</select></div>`).join('')}</div>
+<h3>2. Eine Bibelstelle lesen: „Ps 23,4“</h3><div class="row"><label>Buch <input type="text" id="s1" autocomplete="off" style="width:180px;text-transform:none"></label><label>Kapitel <input type="text" id="s2" inputmode="numeric" autocomplete="off" style="width:90px"></label><label>Vers <input type="text" id="s3" inputmode="numeric" autocomplete="off" style="width:90px"></label></div>
+<h3>3. Eine Bibelstelle schreiben</h3><p style="margin-top:0">Evangelium nach Johannes, Kapitel 3, Vers 16 – wie schreibt man das kurz?</p><input type="text" id="s4" placeholder="z. B. Ps 23,4" autocomplete="off" style="text-transform:none">
+<div class="row" style="margin-top:14px"><button class="btn" data-check="stel">Prüfen</button></div><div class="msg" id="m-stel"></div>${tipBox('stel')}`}</div>`;
+V.end=()=>`<div class="card cert"><p class="mut" style="margin:0">Urkunde</p><h1 style="margin-top:6px">Zeitreise geglückt!</h1>
+<p>Der Zeitfahrstuhl fährt wieder. Tim Tempus ist zurück in der Gegenwart – dank der Gruppe</p><div class="name">${esc(S.group)}</div>
+<p>Ihr habt herausgefunden, wie aus erzählten Geschichten das Alte und das Neue Testament wurden.</p>
+${S.werk.text?`<div class="papyrus vs" style="white-space:pre-wrap;text-align:left;margin:14px 0">${esc(S.werk.text)}</div><p class="mut">Euer ${esc(S.werk.art||'')}psalm</p>`:''}<p><b>Zeit:</b> ${mins()} Min. · <b>Tipps:</b> ${S.tips} · <b>Wertung:</b> ${mins()+S.tips} Min.</p></div>
+<div class="card"><h3 style="margin-top:0">Zum Nachdenken, bis alle fertig sind</h3><p style="margin:0">1. In der Schreiberstube habt ihr Abschreibfehler gefunden. Was bedeutet das, wenn wir heute in der Bibel lesen?<br>2. Lest euren Psalm noch einmal: Woran erkennt man eure Psalmart? Bereitet euch darauf vor, ihn der Klasse vorzulesen.</p></div>`;
+function render(){
+ if(S.view!=='start'&&!S.group)S.view='start';
+ app.innerHTML=(V[S.view]||V.hub)()+teacher();
+ const f=$('f');if(f)f.onsubmit=e=>{e.preventDefault();const g=$('g').value.trim();if(!g){$('g').focus();return}S.group=g;if(!S.start)S.start=Date.now();go('hub')};
+ const fin=$('fin');if(fin)fin.onsubmit=e=>{e.preventDefault();if($('code').value.trim().toUpperCase().replace(/\s/g,'')==='ZEITREISENDE'){S.end=Date.now();go('end')}else{const m=$('finmsg');m.className='msg bad';m.textContent='Der Fahrstuhl ruckelt – aber er fährt nicht. Versucht eine andere Reihenfolge!'}};
+ const fh=$('fh');if(fh)fh.onsubmit=e=>{e.preventDefault();const a=$('h1').value.trim().toUpperCase(),b=$('h2').value.trim().toUpperCase();const ok1=a==='DAVID',ok2=['SALOMO','SALOMON','SCHLOMO','SHLOMO'].includes(b);
+  if(ok1&&ok2){solved('heb');render()}else{const m=$('m-heb');m.className='msg bad';m.textContent=(ok1?'König 1 stimmt! ':'')+(ok2?'König 2 stimmt! ':'')+'Noch nicht ganz – lest von rechts nach links.'}};
+ let gq=null;document.querySelectorAll('[data-gq]').forEach(b=>b.onclick=()=>{gq=b.dataset.gq;document.querySelectorAll('[data-gq]').forEach(x=>x.classList.toggle('on',x===b))});
+ const fg=$('fg');if(fg)fg.onsubmit=e=>{e.preventDefault();const a=$('g1').value.trim().toUpperCase(),b=$('g2').value.trim().toUpperCase();const ok1=a==='IESUS'||a==='JESUS'||a==='IESOUS',ok2=b==='BIBLIA',ok3=gq==='Bücher';
+  if(ok1&&ok2&&ok3){solved('grk');render()}else{const m=$('m-grk');m.className='msg bad';m.textContent=[ok1?'Wort 1 stimmt.':'Wort 1 noch nicht.',ok2?'Wort 2 stimmt.':'Wort 2 noch nicht.',ok3?'Bedeutung stimmt.':'Bedeutung noch nicht.'].join(' ')}};
+}
+app.addEventListener('change',e=>{const a=e.target.dataset&&e.target.dataset.abk;if(a!=null){S.abk[a]=e.target.value;save()}});
+app.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.go){go(d.go);return}
+ if(d.tip){const box=$('tip-'+d.tip);if(box&&!box.innerHTML){S.tips++;save();box.innerHTML=`<div class="tip">${esc(TIPS[d.tip])}</div>`}return}
+ if(d.put){const[k,j]=d.put.split(':');const arr=S[k],n=(k==='at'?AT:NT).length;const free=[...Array(n).keys()].find(i=>arr[i]==null);if(free!=null){arr[free]=+j;save();render()}return}
+ if(d.un){const[k,i]=d.un.split(':');S[k][+i]=null;save();render();return}
+ if(d.check==='at'||d.check==='nt'){const k=d.check,arr=S[k],data=k==='at'?AT:NT;const m=$('m-'+k);
+  if(arr.filter(x=>x!=null).length<data.length){m.className='msg bad';m.textContent='Füllt zuerst alle Felder.';return}
+  let ok=arr.map((p,i)=>p===i);if(k==='nt'&&arr[2]===3&&arr[3]===2){ok[2]=ok[3]=true}
+  const r=ok.filter(Boolean).length;if(r===data.length){solved(k);render()}else{m.className='msg bad';m.textContent=`${r} von ${data.length} Karten liegen richtig. Ändert die anderen!`}return}
+ if(d.w!=null){const i=+d.w;if(ERR.includes(i)){if(!S.hits.includes(i))S.hits.push(i);save();if(S.hits.length===5){solved('copy')}render()}else{t.classList.remove('miss');void t.offsetWidth;t.classList.add('miss');const m=$('m-copy');m.className='msg bad';m.textContent=`„${t.textContent}“ steht genauso im Original. ${S.hits.length} von 5 Fehlern gefunden.`}return}
+ if(d.book){const[k,i]=d.book.split(':');SEL=SEL===+i?null:+i;render();return}
+ if(d.shelf){const[k,j]=d.shelf.split(':');if(SEL!=null){S[k][SEL]=+j;SEL=null}else{for(const i in S[k])if(S[k][i]===+j)delete S[k][i]}save();render();return}
+ if(d.check==='rat'||d.check==='rnt'){const k=d.check,D=SHELF[k],m=$('m-'+k);if(Object.keys(S[k]).length<D.bk.length){m.className='msg bad';m.textContent='Stellt zuerst alle Bücher ins Regal.';return}
+  const wr=D.bk.filter((b,i)=>S[k][i]!==b[1]).length;if(!wr){solved(k);render()}else{m.className='msg bad';m.textContent=`${wr} Buch${wr>1?'er stehen':' steht'} noch im falschen Fach.`}return}
+ if(d.check==='stel'){const m=$('m-stel');const wa=ABK.filter(([,b],i)=>S.abk[i]!==b).length;
+  const b=$('s1').value.trim().toLowerCase(),k=$('s2').value.trim(),v=$('s3').value.trim(),z=$('s4').value.replace(/\s/g,'').toLowerCase();
+  const ok2=(b==='psalmen'||b==='psalm'||b==='ps')&&k==='23'&&v==='4',ok3=z==='joh3,16'||z==='joh3.16'||z==='jo3,16';
+  if(!wa&&ok2&&ok3){solved('stel');render()}else{m.className='msg bad';m.textContent=[wa?`Abkürzungen: noch ${wa} falsch.`:'Abkürzungen stimmen.',ok2?'Bibelstelle lesen stimmt.':'Bibelstelle lesen noch nicht.',ok3?'Bibelstelle schreiben stimmt.':'Bibelstelle schreiben noch nicht.'].join(' ')}return}
+ if(d.pick){const[k,i,o]=d.pick.split(':');S[k][i]=o;save();render();return}
+ if(d.p13q!=null){S.ps13q=+d.p13q;save();render();return}
+ if(d.sit!=null||d.wart){const ta=$('wt');if(ta)S.werk.text=ta.value;if(d.sit!=null)S.werk.sit=+d.sit;else S.werk.art=d.wart;save();render();return}
+ if(d.check==='arten'){const m=$('m-arten');if(Object.keys(S.arten).length<VERSES.length){m.className='msg bad';m.textContent='Ordnet zuerst jedem Vers eine Psalmart zu.';return}const wr=VERSES.filter((v,i)=>S.arten[i]!==v[2]).length;if(!wr){solved('arten');render()}else{m.className='msg bad';m.textContent=`${wr} Vers${wr>1?'e sind':' ist'} noch falsch zugeordnet.`}return}
+ if(d.check==='ps13'){const m=$('m-ps13');if(Object.keys(S.ps13).length<PS13.length||S.ps13q==null){m.className='msg bad';m.textContent='Bearbeitet zuerst alle Verse und die Frage.';return}const wr=PS13.filter((v,i)=>S.ps13[i]!==v[2]).length+(S.ps13q===0?0:1);if(!wr){solved('ps13');render()}else{m.className='msg bad';m.textContent=`Noch ${wr} Fehler. Lest die Verse noch einmal genau!`}return}
+ if(d.check==='werk'){const m=$('m-werk');const ta=$('wt');S.werk.text=ta?ta.value.trim():'';save();const boxes=[...document.querySelectorAll('.wc')];
+  const miss=[];if(S.werk.sit==null)miss.push('eine Situation');if(!S.werk.art)miss.push('eine Psalmart');if(S.werk.text.length<60||S.werk.text.split(/[.!?\n]+/).filter(x=>x.trim().length>3).length<2)miss.push('mindestens zwei Verse');if(!boxes.every(b=>b.checked))miss.push('alle Haken in der Checkliste');
+  if(miss.length){m.className='msg bad';m.textContent='Es fehlt noch: '+miss.join(', ')+'.';return}solved('werk');render();return}
+ if(d.lib){const[i,o]=d.lib.split(':');S.lib[i]=o;save();render();return}
+ if(d.check==='lib'){const m=$('m-lib');if(Object.keys(S.lib).length<LIB.length){m.className='msg bad';m.textContent='Ordnet zuerst alle Karten zu.';return}
+  const wrong=LIB.filter(([,a],i)=>S.lib[i]!==a).length;if(!wrong){solved('lib');render()}else{m.className='msg bad';m.textContent=`${wrong} Karte${wrong>1?'n sind':' ist'} noch falsch eingeordnet.`}return}
+ if(d.reset){if($('pin').value==='2026'){try{localStorage.removeItem(KEY)}catch(e){}S=FRESH();render()}else{$('pinmsg').textContent='Falsche PIN.'}return}
+ if(d.sol){if($('pin').value==='2026'){$('sol').classList.remove('hide');$('pinmsg').textContent=''}else{$('pinmsg').textContent='Falsche PIN.'}return}
+});
+function teacher(){return `<details class="teacher"><summary>Für die Lehrkraft</summary><div class="card"><div class="row"><input type="text" id="pin" placeholder="PIN" inputmode="numeric" autocomplete="off" style="width:140px"><button class="btn alt" data-sol="1">Lösungen</button><button class="btn alt" data-reset="1">Dieses Tablet zurücksetzen</button></div><div class="msg bad" id="pinmsg"></div>
+<div id="sol" class="hide"><p><b>Code:</b> ZEITREISENDE (AT = Z, Hebräisch = E, Schreiberstube = I, Psalmarten = T, Psalm 13 = R, Psalmwerkstatt = E, NT = I, Griechisch = S, Bibliothek = E, Regal AT = N, Regal NT = D, Bibliothekar = E)</p>
+<p><b>AT:</b> mündlich erzählt → hebräisch aufgeschrieben → überarbeitet/Zusammenhang → endgültig festgelegt.<br><b>NT:</b> Jesus lebt → mündlich → Briefe der Apostel → vier Evangelien (3 und 4 dürfen getauscht sein) → zum NT zusammengestellt.<br><b>Hebräisch:</b> DAVID, SALOMO. <b>Griechisch:</b> IESUS/JESUS, BIBLIA = Bücher.<br><b>Abschreibfehler:</b> ein (mein), fehlen (mangeln), blauen (grünen), kalten (frischen), Hauses (Namens).<br><b>Psalmarten:</b> Ps 6 Klage, Ps 150 Lob, Ps 23 Vertrauen, Ps 118 Dank, Ps 22 Klage, Ps 148 Lob, Ps 27 Vertrauen, Ps 116 Dank.<br><b>Psalm 13:</b> V. 2–3 Klage, V. 4–5 Bitte, V. 6 Vertrauen und Lob; Frage: von der Klage zum Vertrauen und Lob.<br><b>Psalmwerkstatt:</b> wird nicht automatisch bewertet – Text, Situation und Psalmart stehen auf der Urkunde zum Vorlesen.<br><b>Bibliothek:</b> NT sind nur Paulus, Evangelien, Jesus heilt, Griechisch – alles andere AT.<br><b>Regal AT:</b> Mose: Gen, Ex, Dtn · Geschichte: Josua, Rut, 1 Sam · Lehrweisheit/Psalmen: Ps, Hiob, Sprichwörter · Propheten: Jesaja, Jona, Daniel.<br><b>Regal NT:</b> Evangelien: Mt, Mk, Lk, Joh · Apg · Paulus: Röm, 1 Kor, Gal, Phil · andere Apostel: Jak, 1 Petr · Offb.<br><b>Bibliothekar:</b> Gen = Genesis, Ex = Exodus, Ps = Psalmen, Jes = Jesaja, Mt = Matthäus, Apg = Apostelgeschichte, Röm = Römerbrief, Offb = Offenbarung; Ps 23,4 = Psalmen, Kapitel 23, Vers 4; Joh 3,16.</p></div></div></details>`}
+render();
+setInterval(()=>{if(S.view==='hub'){const l=document.querySelector('.lcd span:last-child');if(l)l.textContent=`Zeit: ${mins()+S.tips} Min.`}},20000);
+}
+</script>
+</body>
+</html>
